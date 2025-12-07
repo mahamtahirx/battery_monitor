@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: battery-monitor-backend
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn battery_monitor.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: DJANGO_SETTINGS_MODULE
+        value: "battery_monitor.settings"

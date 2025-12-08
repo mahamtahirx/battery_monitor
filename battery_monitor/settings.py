@@ -27,7 +27,8 @@ SECRET_KEY = 'django-insecure-gjh=s%0c9sj-p!t2xa922a0im4v3yzt!1=m_nir05m%9qgeccz
 DEBUG = True
 
 # ✅ Allow all hosts for deployment
-ALLOWED_HOSTS = ["*"]
+
+ALLOWED_HOSTS = ["*", ".railway.app"]
 
 
 # Application definition

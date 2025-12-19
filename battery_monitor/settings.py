@@ -11,7 +11,9 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
 from pathlib import Path
+import environ
 import os  # ← added for static root and other deployment settings
+import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,7 +29,6 @@ SECRET_KEY = 'django-insecure-gjh=s%0c9sj-p!t2xa922a0im4v3yzt!1=m_nir05m%9qgeccz
 DEBUG = True
 
 # ✅ Allow all hosts for deployment
-
 ALLOWED_HOSTS = ["*", ".railway.app"]
 
 
@@ -78,12 +79,22 @@ WSGI_APPLICATION = 'battery_monitor.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
+
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    "default": dj_database_url.config(
+        default="postgresql://postgres:cLMyGohmXtHmUCvoASNCHyBfdyDQuxKj@crossover.proxy.rlwy.net:52530/railway",
+        conn_max_age=600,
+    )
 }
+
+
 
 
 # Password validation
@@ -124,6 +135,7 @@ STATIC_URL = '/static/'
 
 # ✅ Added for deployment
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 
 # Default primary key field type

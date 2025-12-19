@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Battery Anomaly Detection System</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#36e27b",
+                        "background-light": "#f6f8f7",
+                        "background-dark": "#112117",
+                        "surface-dark": "#1b2b21",
+                        "surface-highlight": "#25382b",
+                        "accent-red": "#ff4d4d",
+                    },
+                    fontFamily: {
+                        "display": ["Spline Sans", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "1rem",
+                        "lg": "1.5rem",
+                        "xl": "2rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #112117; }
+        ::-webkit-scrollbar-thumb { background: #254632; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #36e27b; }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-white antialiased overflow-x-hidden min-h-screen flex flex-col">
+
+<!-- Top Navigation -->
+<header class="flex items-center justify-between whitespace-nowrap border-b border-solid border-slate-200 dark:border-[#254632] px-6 py-4 lg:px-10 bg-white dark:bg-[#122118] sticky top-0 z-50">
+    <div class="flex items-center gap-3">
+        <div class="size-8 text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-3xl">bolt</span>
+        </div>
+        <h2 class="text-slate-900 dark:text-white text-lg font-bold leading-tight tracking-[-0.015em]">BatteryGuard</h2>
+    </div>
+    <div class="flex items-center gap-6">
+        <button class="hidden md:flex text-slate-500 dark:text-[#95c6a9] hover:text-primary transition-colors">
+            <span class="material-symbols-outlined">help</span>
+        </button>
+        <button class="hidden md:flex text-slate-500 dark:text-[#95c6a9] hover:text-primary transition-colors">
+            <span class="material-symbols-outlined">notifications</span>
+        </button>
+        <div class="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10 ring-2 ring-primary/20 bg-gradient-to-br from-primary/30 to-surface-dark flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary">person</span>
+        </div>
+    </div>
+</header>
+
+<main class="flex-1 w-full max-w-[1440px] mx-auto p-4 md:p-8 lg:p-12 flex flex-col gap-10">
+    <!-- Page Heading -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="flex flex-col gap-2">
+            <h1 class="text-3xl md:text-4xl font-black leading-tight tracking-[-0.033em]">Anomaly Detection</h1>
+            <p class="text-slate-500 dark:text-[#95c6a9] text-base font-normal">AI-powered diagnostics for energy storage systems.</p>
+        </div>
+        <div class="flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full text-primary text-sm font-medium border border-primary/20">
+            <span class="material-symbols-outlined text-sm">check_circle</span>
+            System Operational
+        </div>
+    </div>
+
+    <!-- Configuration Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Upload Area -->
+        <div class="lg:col-span-7 flex flex-col">
+            <div id="upload-zone" class="flex-1 flex flex-col items-center justify-center gap-6 rounded-2xl border-2 border-dashed border-slate-300 dark:border-[#366348] bg-white dark:bg-surface-dark px-6 py-10 hover:border-primary transition-colors group cursor-pointer relative overflow-hidden">
+                <div class="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+                
+                <!-- Default Upload State -->
+                <div id="upload-default" class="flex flex-col items-center gap-6">
+                    <div class="size-16 rounded-full bg-slate-100 dark:bg-[#254632] flex items-center justify-center text-slate-400 dark:text-primary mb-2 group-hover:scale-110 transition-transform">
+                        <span class="material-symbols-outlined text-3xl">upload_file</span>
+                    </div>
+                    <div class="flex flex-col items-center gap-1 z-10">
+                        <p class="text-lg font-bold text-center">Upload Battery Data (CSV)</p>
+                        <p class="text-slate-500 dark:text-[#95c6a9] text-sm text-center max-w-sm">Drag and drop your dataset here or click to browse files.</p>
+                    </div>
+                    <input type="file" id="file-input" accept=".csv" class="hidden" />
+                    <button id="select-file-btn" class="z-10 bg-slate-900 dark:bg-primary text-white dark:text-[#112117] px-6 py-3 rounded-full text-sm font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20">
+                        Select File
+                    </button>
+                </div>
+
+                <!-- File Selected State -->
+                <div id="upload-success" class="hidden flex-col items-center justify-center gap-4">
+                    <span class="material-symbols-outlined text-4xl text-primary">description</span>
+                    <p id="file-name-display" class="font-bold text-lg"></p>
+                    <button id="remove-file-btn" class="text-sm text-red-400 hover:underline">Remove</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Model Selection & Action -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+            <div class="bg-white dark:bg-surface-dark rounded-2xl p-6 border border-slate-200 dark:border-[#254632] flex flex-col gap-6 h-full justify-center">
+                <div>
+                    <h3 class="text-lg font-bold mb-4 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary">psychology</span>
+                        Configuration
+                    </h3>
+                    <label class="flex flex-col gap-2 mb-6">
+                        <span class="text-sm font-medium text-slate-500 dark:text-[#95c6a9]">Select ML Model</span>
+                        <div class="relative">
+                            <select id="model-select" class="w-full appearance-none bg-slate-50 dark:bg-[#122118] border border-slate-200 dark:border-[#366348] text-slate-900 dark:text-white rounded-xl h-14 px-4 pr-10 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-medium">
+                                <option value="algan">ALGAN (Adversarial Learned GAN)</option>
+                                <option value="gan">GAN (Generative Adversarial Network)</option>
+                                <option value="bert">BERT (Transformer-based)</option>
+                            </select>
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500 dark:text-[#95c6a9]">
+                                <span class="material-symbols-outlined">expand_more</span>
+                            </span>
+                        </div>
+                    </label>
+                    <div class="flex items-start gap-3 p-4 rounded-xl bg-slate-50 dark:bg-[#122118]/50 border border-slate-200 dark:border-[#254632]">
+                        <span class="material-symbols-outlined text-slate-400 text-sm mt-0.5">info</span>
+                        <p class="text-xs text-slate-500 dark:text-[#95c6a9] leading-relaxed">ALGAN and GAN models use discriminator networks for anomaly scoring. BERT uses transformer-based reconstruction error.</p>
+                    </div>
+                </div>
+                <div class="mt-auto">
+                    <button id="detect-btn" class="w-full h-14 rounded-full bg-slate-200 dark:bg-[#254632] text-slate-400 dark:text-slate-500 cursor-not-allowed text-base font-bold tracking-wide flex items-center justify-center gap-2 transition-all" disabled>
+                        <span class="material-symbols-outlined">play_arrow</span>
+                        Run Detection
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results-section" class="flex flex-col gap-6 hidden">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 dark:border-[#254632] pt-8">
+            <h3 class="text-2xl font-bold">Analysis Results</h3>
+            <div class="flex gap-3">
+                <button id="export-btn" class="px-5 py-2.5 rounded-full border border-slate-200 dark:border-[#366348] text-sm font-bold hover:bg-slate-50 dark:hover:bg-[#254632] transition-colors flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg">download</span>
+                    Export CSV
+                </button>
+                <button id="filter-btn" class="px-5 py-2.5 rounded-full bg-surface-dark border border-[#366348] text-sm font-bold text-white hover:bg-[#254632] transition-colors flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg">tune</span>
+                    Filter Anomalies
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Metrics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Metric 1 -->
+            <div class="bg-white dark:bg-surface-dark p-6 rounded-2xl border border-slate-200 dark:border-[#254632] flex flex-col gap-1 relative overflow-hidden">
+                <div class="absolute right-4 top-4 p-2 bg-slate-100 dark:bg-[#254632] rounded-lg text-slate-400 dark:text-[#95c6a9]">
+                    <span class="material-symbols-outlined">table_rows</span>
+                </div>
+                <p class="text-sm font-medium text-slate-500 dark:text-[#95c6a9]">Total Data Points</p>
+                <p id="total-records" class="text-3xl font-black">--</p>
+            </div>
+            <!-- Metric 2 -->
+            <div class="bg-white dark:bg-surface-dark p-6 rounded-2xl border border-slate-200 dark:border-[#254632] flex flex-col gap-1 relative overflow-hidden">
+                <div class="absolute right-4 top-4 p-2 bg-red-500/10 rounded-lg text-red-500">
+                    <span class="material-symbols-outlined">warning</span>
+                </div>
+                <p class="text-sm font-medium text-slate-500 dark:text-[#95c6a9]">Anomalies Detected</p>
+                <p id="anomaly-count" class="text-3xl font-black text-red-500">--</p>
+            </div>
+            <!-- Metric 3 -->
+            <div class="bg-white dark:bg-surface-dark p-6 rounded-2xl border border-slate-200 dark:border-[#254632] flex flex-col gap-1 relative overflow-hidden">
+                <div class="absolute right-4 top-4 p-2 bg-primary/10 rounded-lg text-primary">
+                    <span class="material-symbols-outlined">pie_chart</span>
+                </div>
+                <p class="text-sm font-medium text-slate-500 dark:text-[#95c6a9]">Contamination Rate</p>
+                <p id="anomaly-rate" class="text-3xl font-black text-primary">--</p>
+            </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-[#254632] bg-white dark:bg-surface-dark shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="uppercase tracking-wider border-b border-slate-200 dark:border-[#254632] bg-slate-50 dark:bg-[#19261e]">
+                        <tr>
+                            <th class="px-6 py-4 font-bold text-slate-500 dark:text-[#95c6a9]" scope="col">Timestamp</th>
+                            <th class="px-6 py-4 font-bold text-slate-500 dark:text-[#95c6a9]" scope="col">Voltage (V)</th>
+                            <th class="px-6 py-4 font-bold text-slate-500 dark:text-[#95c6a9]" scope="col">Current (A)</th>
+                            <th class="px-6 py-4 font-bold text-slate-500 dark:text-[#95c6a9]" scope="col">Temp (°C)</th>
+                            <th class="px-6 py-4 font-bold text-slate-500 dark:text-[#95c6a9]" scope="col">Anomaly Score</th>
+                            <th class="px-6 py-4 font-bold text-slate-500 dark:text-[#95c6a9] text-right" scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-table" class="divide-y divide-slate-200 dark:divide-[#254632]">
+                        <!-- Results will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- Pagination -->
+            <div class="px-6 py-4 border-t border-slate-200 dark:border-[#254632] flex items-center justify-between">
+                <p class="text-sm text-slate-500 dark:text-[#95c6a9]">
+                    Showing <span id="showing-start" class="font-bold text-slate-900 dark:text-white">1</span>-<span id="showing-end" class="font-bold text-slate-900 dark:text-white">5</span> of <span id="showing-total" class="font-bold text-slate-900 dark:text-white">0</span>
+                </p>
+                <div class="flex gap-2">
+                    <button id="prev-page" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#254632] text-slate-400 disabled:opacity-50 transition-colors" disabled>
+                        <span class="material-symbols-outlined text-lg">chevron_left</span>
+                    </button>
+                    <button id="next-page" class="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-[#254632] text-slate-900 dark:text-white transition-colors">
+                        <span class="material-symbols-outlined text-lg">chevron_right</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const fileInput = document.getElementById('file-input');
+    const selectFileBtn = document.getElementById('select-file-btn');
+    const uploadZone = document.getElementById('upload-zone');
+    const uploadDefault = document.getElementById('upload-default');
+    const uploadSuccess = document.getElementById('upload-success');
+    const fileNameDisplay = document.getElementById('file-name-display');
+    const removeFileBtn = document.getElementById('remove-file-btn');
+    const modelSelect = document.getElementById('model-select');
+    const detectBtn = document.getElementById('detect-btn');
+    const resultsSection = document.getElementById('results-section');
+
+    let selectedFile = null;
+    let allResults = [];
+    let currentPage = 1;
+    let showOnlyAnomalies = false;
+    const pageSize = 10;
+
+    // File selection
+    selectFileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.click();
+    });
+
+    uploadZone.addEventListener('click', (e) => {
+        if (!selectedFile) fileInput.click();
+    });
+
+    removeFileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetFileSelection();
+    });
+
+    // Drag and drop
+    uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('border-primary');
+    });
+
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('border-primary');
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('border-primary');
+        const files = e.dataTransfer.files;
+        if (files.length && files[0].name.endsWith('.csv')) {
+            handleFile(files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            handleFile(e.target.files[0]);
+        }
+    });
+
+    function handleFile(file) {
+        selectedFile = file;
+        fileNameDisplay.textContent = file.name;
+        uploadDefault.classList.add('hidden');
+        uploadSuccess.classList.remove('hidden');
+        uploadSuccess.classList.add('flex');
+        updateDetectButton();
+    }
+
+    function resetFileSelection() {
+        selectedFile = null;
+        fileInput.value = '';
+        uploadDefault.classList.remove('hidden');
+        uploadSuccess.classList.add('hidden');
+        uploadSuccess.classList.remove('flex');
+        updateDetectButton();
+    }
+
+    function updateDetectButton() {
+        const canDetect = selectedFile !== null;
+        detectBtn.disabled = !canDetect;
+        if (canDetect) {
+            detectBtn.classList.remove('bg-slate-200', 'dark:bg-[#254632]', 'text-slate-400', 'dark:text-slate-500', 'cursor-not-allowed');
+            detectBtn.classList.add('bg-primary', 'hover:bg-[#2fd170]', 'text-[#112117]', 'cursor-pointer', 'shadow-[0_0_20px_rgba(54,226,123,0.3)]', 'hover:shadow-[0_0_30px_rgba(54,226,123,0.5)]');
+        } else {
+            detectBtn.classList.add('bg-slate-200', 'dark:bg-[#254632]', 'text-slate-400', 'dark:text-slate-500', 'cursor-not-allowed');
+            detectBtn.classList.remove('bg-primary', 'hover:bg-[#2fd170]', 'text-[#112117]', 'cursor-pointer', 'shadow-[0_0_20px_rgba(54,226,123,0.3)]', 'hover:shadow-[0_0_30px_rgba(54,226,123,0.5)]');
+        }
+    }
+
+    detectBtn.addEventListener('click', async () => {
+        if (!selectedFile) return;
+
+        detectBtn.innerHTML = '<span class="material-symbols-outlined animate-spin">progress_activity</span> Analyzing...';
+        detectBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('model', modelSelect.value);
+
+        try {
+            const response = await fetch('/api/detect/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                displayResults(data);
+            } else {
+                alert('Error: ' + (data.message || 'Analysis failed'));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error processing request');
+        } finally {
+            detectBtn.innerHTML = '<span class="material-symbols-outlined">play_arrow</span> Run Detection';
+            updateDetectButton();
+        }
+    });
+
+    function displayResults(data) {
+        resultsSection.classList.remove('hidden');
+        
+        // Update stats
+        document.getElementById('total-records').textContent = data.total_records.toLocaleString();
+        document.getElementById('anomaly-count').textContent = data.anomaly_count.toLocaleString();
+        document.getElementById('anomaly-rate').textContent = data.anomaly_rate + '%';
+
+        // Store results
+        allResults = data.results;
+        currentPage = 1;
+        showOnlyAnomalies = false;
+        renderTable();
+
+        // Scroll to results
+        resultsSection.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderTable() {
+        const filteredResults = showOnlyAnomalies 
+            ? allResults.filter(r => r.is_anomaly) 
+            : allResults;
+        
+        const totalItems = filteredResults.length;
+        const totalPages = Math.ceil(totalItems / pageSize);
+        const start = (currentPage - 1) * pageSize;
+        const end = Math.min(start + pageSize, totalItems);
+        const pageResults = filteredResults.slice(start, end);
+
+        const tbody = document.getElementById('results-table');
+        tbody.innerHTML = '';
+
+        pageResults.forEach((row, idx) => {
+            const globalIdx = start + idx + 1;
+            const timestamp = row.timestamp || new Date().toISOString().replace('T', ' ').slice(0, 19);
+            const anomalyScore = row.anomaly_score?.toFixed(2) || (row.is_anomaly ? '0.85' : '-0.65');
+            
+            const tr = document.createElement('tr');
+            if (row.is_anomaly) {
+                tr.className = 'bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors';
+            } else {
+                tr.className = 'hover:bg-slate-50 dark:hover:bg-[#254632]/50 transition-colors';
+            }
+            
+            tr.innerHTML = `
+                <td class="px-6 py-4 font-medium ${row.is_anomaly ? 'text-red-600 dark:text-red-400' : ''}">${timestamp}</td>
+                <td class="px-6 py-4 ${row.is_anomaly ? 'text-red-600 dark:text-red-400 font-bold' : 'text-slate-500 dark:text-[#95c6a9]'}">${row.voltage?.toFixed(1) || '--'}</td>
+                <td class="px-6 py-4 ${row.is_anomaly ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-[#95c6a9]'}">${row.current?.toFixed(1) || '--'}</td>
+                <td class="px-6 py-4 ${row.is_anomaly ? 'text-red-600 dark:text-red-400 font-bold' : 'text-slate-500 dark:text-[#95c6a9]'}">${row.temperature?.toFixed(1) || '--'}</td>
+                <td class="px-6 py-4 ${row.is_anomaly ? 'text-red-600 dark:text-red-400 font-bold' : 'text-slate-500 dark:text-[#95c6a9]'}">${anomalyScore}</td>
+                <td class="px-6 py-4 text-right">
+                    ${row.is_anomaly 
+                        ? '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30"><span class="size-1.5 rounded-full bg-red-500"></span>Anomaly</span>'
+                        : '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">Normal</span>'
+                    }
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Update pagination
+        document.getElementById('showing-start').textContent = totalItems > 0 ? start + 1 : 0;
+        document.getElementById('showing-end').textContent = end;
+        document.getElementById('showing-total').textContent = totalItems.toLocaleString();
+
+        document.getElementById('prev-page').disabled = currentPage === 1;
+        document.getElementById('next-page').disabled = currentPage >= totalPages;
+    }
+
+    // Pagination
+    document.getElementById('prev-page').addEventListener('click', () => {
+        if (currentPage > 1) {
+            currentPage--;
+            renderTable();
+        }
+    });
+
+    document.getElementById('next-page').addEventListener('click', () => {
+        const filteredResults = showOnlyAnomalies ? allResults.filter(r => r.is_anomaly) : allResults;
+        const totalPages = Math.ceil(filteredResults.length / pageSize);
+        if (currentPage < totalPages) {
+            currentPage++;
+            renderTable();
+        }
+    });
+
+    // Filter toggle
+    document.getElementById('filter-btn').addEventListener('click', () => {
+        showOnlyAnomalies = !showOnlyAnomalies;
+        currentPage = 1;
+        renderTable();
+        
+        const btn = document.getElementById('filter-btn');
+        if (showOnlyAnomalies) {
+            btn.classList.add('bg-red-500', 'border-red-500');
+            btn.classList.remove('bg-surface-dark');
+        } else {
+            btn.classList.remove('bg-red-500', 'border-red-500');
+            btn.classList.add('bg-surface-dark');
+        }
+    });
+
+    // Export functionality
+    document.getElementById('export-btn').addEventListener('click', () => {
+        if (!allResults.length) return;
+
+        const headers = ['timestamp', 'voltage', 'current', 'temperature', 'soh', 'anomaly_score', 'is_anomaly'];
+        const csv = [
+            headers.join(','),
+            ...allResults.map((row, idx) => 
+                [
+                    row.timestamp || new Date().toISOString(),
+                    row.voltage || '',
+                    row.current || '',
+                    row.temperature || '',
+                    row.soh || '',
+                    row.anomaly_score || '',
+                    row.is_anomaly
+                ].join(',')
+            )
+        ].join('\n');
+
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'anomaly_results.csv';
+        a.click();
+    });
+</script>
+
+</body>
+</html>
